@@ -224,6 +224,20 @@ with lib;
       description = "Path to root SSL certificate for stapling and client certificates.";
     };
 
+    sslEcdhCurves = mkOption {
+      type = types.nullOr (types.listOf types.str);
+      default = null;
+      example = [
+        "X25519MLKEM768"
+        "X25519"
+      ];
+      description = ''
+        List of curves for ECDHE ciphers we are willing to support.
+
+        Useful to enforce the use of post-quantum cryptography.
+      '';
+    };
+
     http2 = mkOption {
       type = types.bool;
       default = true;

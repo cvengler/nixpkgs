@@ -242,10 +242,16 @@ let
               };"
             }
 
+            ${optionalString (cfg.defaultSslEcdhCurves != null && cfg.defaultSslEcdhCurves != [ ]) ''
+              ssl_ecdh_curve ${lib.join ":" cfg.defaultSslEcdhCurves};
+            ''}
+
             ${optionalString cfg.recommendedTlsSettings ''
               # Consider https://configurator.tlsref.org/#server=nginx&config=intermediate as the lower bound
 
-              ssl_conf_command Groups "X25519MLKEM768:P-384:X25519:P-256";
+              ${optionalString (cfg.defaultSslEcdhCurves == null) ''
+                ssl_ecdh_curve X25519MLKEM768:P-384:X25519:P-256;
+              ''}
 
               # Allow clients to choose the most performant ciphersuite from our safe allowlist
               # https://github.com/mozilla/server-side-tls/issues/260
@@ -527,6 +533,9 @@ let
           ''}
           ${optionalString vhost.rejectSSL ''
             ssl_reject_handshake on;
+          ''}
+          ${optionalString (vhost.sslEcdhCurves != null && vhost.sslEcdhCurves != [ ]) ''
+            ssl_ecdh_curve ${lib.join ":" vhost.sslEcdhCurves};
           ''}
           ${optionalString (hasSSL && vhost.kTLS) ''
             ssl_conf_command Options KTLS;
@@ -1121,6 +1130,21 @@ in
         default = "TLSv1.2 TLSv1.3";
         example = "TLSv1.3";
         description = "Allowed TLS protocol versions.";
+      };
+
+      defaultSslEcdhCurves = mkOption {
+        type = types.nullOr (types.listOf types.str);
+        default = null;
+        example = [
+          "X25519MLKEM768"
+          "X25519"
+        ];
+        description = ''
+          List of curves for ECDHE ciphers we are willing to support, unless
+          overridden by a virtualHost.
+
+          Useful to enforce the use of post-quantum cryptography.
+        '';
       };
 
       proxyResolveWhileRunning = mkOption {
